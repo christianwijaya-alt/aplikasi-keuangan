@@ -1,16 +1,30 @@
-# React + Vite
+# Pembukuan Tahu Bakso Crown
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikasi web satu halaman untuk mencatat pelanggan, order, dan produksi harian. Kalender dapat digunakan untuk melihat catatan tanpa akses pemilik; perubahan data memerlukan ID pemilik 32 digit.
 
-Currently, two official plugins are available:
+## Menjalankan aplikasi
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Pasang dependensi dengan `npm install`.
+2. Buat file `.env.local` di root project:
 
-## React Compiler
+   ```env
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3. Jalankan isi `supabase/schema.sql` melalui Supabase SQL Editor.
+4. Di SQL Editor, daftarkan ID pemilik dengan mengganti nilai contoh berikut menggunakan ID 32 digit:
 
-## Expanding the ESLint configuration
+   ```sql
+   insert into public.bookkeeping_access (id, owner_id)
+   values (1, 'GANTI_DENGAN_32_DIGIT_ID')
+   on conflict (id) do update set owner_id = excluded.owner_id;
+   ```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+5. Jalankan `npm run dev`. Buka aplikasi biasa untuk mode baca, atau tambahkan `?id=ID_PEMILIK_32_DIGIT` pada URL untuk akses CRUD.
+
+Jalankan `npm run build` untuk membuat versi produksi. PWA dapat dipasang melalui browser yang mendukung instalasi aplikasi.
+
+## Akses data
+
+Tabel pembukuan hanya mengizinkan pembacaan publik. Operasi tambah, ubah, dan hapus dilakukan melalui RPC yang memvalidasi ID di database; ID pemilik tidak disimpan di bundle aplikasi.

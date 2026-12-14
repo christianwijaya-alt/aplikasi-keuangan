@@ -1,0 +1,325 @@
+.bookkeeping-app {
+  width: min(1440px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px clamp(16px, 4vw, 56px) 48px;
+}
+
+.app-header,
+.header-actions,
+.calendar-toolbar,
+.month-navigation,
+.day-heading,
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-header {
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #6b7890;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.app-header h1 {
+  margin: 0;
+  color: #1d2b42;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.header-subtitle {
+  margin: 5px 0 0;
+  color: #6b7890;
+}
+
+.header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.customer-count {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #eaf1ff;
+  color: #315eb9;
+  font-size: 0.75rem;
+}
+
+.access-notice {
+  margin-bottom: 20px;
+}
+
+.calendar-toolbar {
+  margin: 20px 0 14px;
+}
+
+.month-navigation {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.month-navigation h2 {
+  min-width: 170px;
+  margin: 0;
+  color: #24334b;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.month-navigation .btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #33445e;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.calendar-scroll {
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-color: #b6c4d8 transparent;
+}
+
+.calendar-grid {
+  display: grid;
+  min-width: 980px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.weekday-heading {
+  padding: 8px 12px;
+  color: #77849a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.calendar-empty {
+  min-height: 190px;
+}
+
+.calendar-day {
+  min-height: 190px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid #e1e7f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(34 53 84 / 3%);
+}
+
+.calendar-day.is-today {
+  border-color: #6b91e8;
+  box-shadow: 0 0 0 1px #6b91e8;
+}
+
+.day-heading {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.day-number {
+  color: #263650;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.today-label {
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #eaf1ff;
+  color: #315eb9;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.day-section + .day-section {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #edf0f5;
+}
+
+.section-heading {
+  margin-bottom: 5px;
+}
+
+.section-heading h3 {
+  margin: 0;
+  color: #64728a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.add-link,
+.text-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3566c2;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.add-link:hover,
+.text-button:hover {
+  color: #1d438a;
+  text-decoration: underline;
+}
+
+.day-records {
+  display: grid;
+  max-height: 142px;
+  gap: 5px;
+  overflow-y: auto;
+}
+
+.record-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  background: #f6f8fc;
+}
+
+.record-row .form-check {
+  min-height: auto;
+  margin: 2px 0 0;
+}
+
+.record-row .form-check-input {
+  margin: 0;
+}
+
+.record-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  color: #64728a;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.record-copy strong {
+  overflow-wrap: anywhere;
+  color: #34445c;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.record-row:has(.form-check-input:checked) .record-copy strong {
+  color: #78859a;
+  text-decoration: line-through;
+}
+
+.record-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.text-button {
+  font-size: 0.65rem;
+}
+
+.text-button-danger {
+  color: #bd4b4b;
+}
+
+.text-button-danger:hover {
+  color: #8f2828;
+}
+
+.empty-note {
+  color: #9aa5b5;
+  font-size: 0.68rem;
+  font-style: italic;
+}
+
+.loading-state {
+  display: flex;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #65738a;
+}
+
+.customer-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customer-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+@media (max-width: 700px) {
+  .bookkeeping-app {
+    padding: 22px 14px 32px;
+  }
+
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .header-actions {
+    justify-content: flex-start;
+  }
+
+  .calendar-toolbar {
+    gap: 10px;
+  }
+
+  .month-navigation {
+    gap: 5px;
+  }
+
+  .month-navigation h2 {
+    min-width: 145px;
+    font-size: 1.05rem;
+  }
+
+  .month-navigation .btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .calendar-grid {
+    min-width: 920px;
+  }
+}

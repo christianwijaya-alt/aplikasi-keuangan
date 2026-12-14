@@ -9,11 +9,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'Sistem Manajemen Keuangan SaaS',
-        short_name: 'KeuanganKu',
-        description: 'Aplikasi pencatatan keuangan pribadi dan bisnis berbasis Cloud',
-        theme_color: '#0d6efd',
-        background_color: '#ffffff',
+        name: 'Pembukuan Tahu Bakso Crown',
+        short_name: 'Pembukuan Crown',
+        description: 'Pencatatan order dan produksi Tahu Bakso Crown',
+        theme_color: '#315eb9',
+        background_color: '#f5f7fb',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -54,6 +54,9 @@ export default function Bookkeeping() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [activeDay, setActiveDay] = useState(() => new Date().getDate());
+  const activeDayRef = useRef(activeDay);
+  const carouselRef = useRef(null);
   const [customers, setCustomers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [productions, setProductions] = useState([]);
@@ -83,25 +86,15 @@ export default function Bookkeeping() {
     month: "long",
     year: "numeric",
   }).format(month);
+  const todayKey = toDateKey(new Date());
 
   const calendarDays = useMemo(() => {
-    const firstWeekday = new Date(
-      month.getFullYear(),
-      month.getMonth(),
-      1,
-    ).getDay();
     const count = new Date(
       month.getFullYear(),
       month.getMonth() + 1,
       0,
     ).getDate();
-    const days = [
-      ...Array(firstWeekday).fill(null),
-      ...Array.from({ length: count }, (_, index) => index + 1),
-    ];
-
-    while (days.length % 7 !== 0) days.push(null);
-    return days;
+    return Array.from({ length: count }, (_, index) => index + 1);
   }, [month]);
 
   useEffect(() => {
@@ -201,10 +194,78 @@ export default function Bookkeeping() {
     };
   }, [monthStart, monthEnd, reloadKey]);
 
-  function changeMonth(offset) {
-    setMonth((current) =>
-      new Date(current.getFullYear(), current.getMonth() + offset, 1),
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    if (loading || !carousel) return;
+
+    const targetDay = Math.max(
+      1,
+      Math.min(activeDayRef.current, calendarDays.length),
     );
+    carousel.scrollTo({
+      left: carousel.clientWidth * (targetDay - 1),
+      behavior: "auto",
+    });
+  }, [monthStart, loading, calendarDays.length]);
+
+  function changeMonth(offset) {
+    const nextMonth = new Date(
+      month.getFullYear(),
+      month.getMonth() + offset,
+      1,
+    );
+    const today = new Date();
+    const isTodayMonth =
+      nextMonth.getFullYear() === today.getFullYear() &&
+      nextMonth.getMonth() === today.getMonth();
+    const targetDay = isTodayMonth ? today.getDate() : 1;
+    setMonth(nextMonth);
+    activeDayRef.current = targetDay;
+    setActiveDay(targetDay);
+  }
+
+  function scrollToDay(day, behavior = "smooth") {
+    const carousel = carouselRef.current;
+    const slide = carousel?.querySelector(`[data-day="${day}"]`);
+    if (!carousel || !slide) return;
+
+    const offset =
+      slide.getBoundingClientRect().left -
+      carousel.getBoundingClientRect().left;
+    carousel.scrollTo({
+      left: carousel.scrollLeft + offset,
+      behavior,
+    });
+  }
+
+  function navigateToDay(day) {
+    const boundedDay = Math.max(1, Math.min(day, calendarDays.length));
+    activeDayRef.current = boundedDay;
+    setActiveDay(boundedDay);
+    scrollToDay(boundedDay);
+  }
+
+  function handleCarouselScroll(event) {
+    const carousel = event.currentTarget;
+    if (!carousel.clientWidth) return;
+
+    const day = Math.max(
+      1,
+      Math.min(
+        calendarDays.length,
+        Math.round(carousel.scrollLeft / carousel.clientWidth) + 1,
+      ),
+    );
+    activeDayRef.current = day;
+    setActiveDay((currentDay) => (currentDay === day ? currentDay : day));
+  }
+
+  function navigateToToday() {
+    const today = new Date();
+    setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    activeDayRef.current = today.getDate();
+    setActiveDay(today.getDate());
+    window.requestAnimationFrame(() => scrollToDay(today.getDate()));
   }
 
   function openEditor(type, date = toDateKey(new Date()), item = null) {
@@ -515,7 +576,6 @@ export default function Bookkeeping() {
             : "Produksi"
       }`
     : "";
-  const todayKey = toDateKey(new Date());
 
   return (
     <main className="bookkeeping-app">
@@ -584,13 +644,28 @@ export default function Bookkeeping() {
             ›
           </Button>
         </div>
-        <Button
-          variant="outline-secondary"
-          onClick={() => {
-            const today = new Date();
-            setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-          }}
-        >
+        <div className="carousel-navigation" aria-label="Navigasi tanggal">
+          <Button
+            variant="light"
+            aria-label="Tanggal sebelumnya"
+            disabled={activeDay <= 1}
+            onClick={() => navigateToDay(activeDay - 1)}
+          >
+            ‹
+          </Button>
+          <span className="day-position">
+            Tanggal {activeDay} dari {calendarDays.length}
+          </span>
+          <Button
+            variant="light"
+            aria-label="Tanggal berikutnya"
+            disabled={activeDay >= calendarDays.length}
+            onClick={() => navigateToDay(activeDay + 1)}
+          >
+            ›
+          </Button>
+        </div>
+        <Button variant="outline-secondary" onClick={navigateToToday}>
           Hari ini
         </Button>
       </section>
@@ -601,18 +676,17 @@ export default function Bookkeeping() {
           <span>Memuat pembukuan...</span>
         </div>
       ) : (
-        <div className="calendar-scroll">
-          <div className="calendar-grid" role="grid" aria-label={`Kalender ${monthTitle}`}>
-            {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((day) => (
-              <div className="weekday-heading" role="columnheader" key={day}>
-                {day}
-              </div>
-            ))}
-            {calendarDays.map((day, index) => {
-              if (!day) {
-                return <div className="calendar-empty" key={`empty-${index}`} />;
-              }
-
+        <div
+          className="calendar-scroll"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={`Kalender ${monthTitle}`}
+          tabIndex={0}
+          ref={carouselRef}
+          onScroll={handleCarouselScroll}
+        >
+          <div className="calendar-track">
+            {calendarDays.map((day) => {
               const date = toDateKey(
                 new Date(month.getFullYear(), month.getMonth(), day),
               );
@@ -626,8 +700,10 @@ export default function Bookkeeping() {
               return (
                 <article
                   className={`calendar-day${date === todayKey ? " is-today" : ""}`}
-                  role="gridcell"
                   key={date}
+                  data-day={day}
+                  aria-roledescription="slide"
+                  aria-label={`Tanggal ${day} dari ${calendarDays.length}`}
                 >
                   <div className="day-heading">
                     <span className="day-number">{day}</span>

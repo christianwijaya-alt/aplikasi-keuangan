@@ -66,6 +66,8 @@
 }
 
 .calendar-toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
   margin: 20px 0 14px;
 }
 
@@ -93,40 +95,59 @@
   line-height: 1;
 }
 
-.calendar-scroll {
-  overflow-x: auto;
-  padding-bottom: 12px;
-  scrollbar-color: #b6c4d8 transparent;
-}
-
-.calendar-grid {
-  display: grid;
-  min-width: 980px;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+.carousel-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
-.weekday-heading {
-  padding: 8px 12px;
-  color: #77849a;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: center;
-  text-transform: uppercase;
+.carousel-navigation .btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #33445e;
+  font-size: 1.6rem;
+  line-height: 1;
 }
 
-.calendar-empty {
-  min-height: 190px;
+.day-position {
+  min-width: 120px;
+  color: #64728a;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.calendar-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 12px;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+.calendar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.calendar-track {
+  display: flex;
+  gap: 12px;
 }
 
 .calendar-day {
-  min-height: 190px;
-  padding: 10px;
+  flex: 0 0 calc(100% - 12px);
+  min-height: 340px;
+  padding: 16px;
   overflow: hidden;
   border: 1px solid #e1e7f0;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 2px 6px rgb(34 53 84 / 3%);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .calendar-day.is-today {
@@ -191,7 +212,7 @@
 
 .day-records {
   display: grid;
-  max-height: 142px;
+  max-height: 220px;
   gap: 5px;
   overflow-y: auto;
 }
@@ -305,12 +326,16 @@
     gap: 10px;
   }
 
+  .carousel-navigation {
+    flex: 1 1 180px;
+  }
+
   .month-navigation {
     gap: 5px;
   }
 
   .month-navigation h2 {
-    min-width: 145px;
+    min-width: 135px;
     font-size: 1.05rem;
   }
 
@@ -319,7 +344,13 @@
     height: 36px;
   }
 
-  .calendar-grid {
-    min-width: 920px;
+  .carousel-navigation .btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .calendar-day {
+    min-height: 320px;
+    padding: 14px;
   }
 }

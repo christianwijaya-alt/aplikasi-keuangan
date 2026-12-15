@@ -138,7 +138,7 @@
 }
 
 .calendar-day {
-  flex: 0 0 calc(100% - 12px);
+  flex: 0 0 calc((100% - 12px) / 2);
   min-height: 340px;
   padding: 16px;
   overflow: hidden;
@@ -306,6 +306,22 @@
   border-bottom: 1px solid #edf0f5;
 }
 
+.traditional-calendar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .calendar-day {
+    flex-basis: calc((100% - 24px) / 3);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .calendar-day {
+    flex-basis: calc((100% - 36px) / 4);
+  }
+}
+
 @media (max-width: 700px) {
   .bookkeeping-app {
     padding: 22px 14px 32px;
@@ -352,5 +368,40 @@
   .calendar-day {
     min-height: 320px;
     padding: 14px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .carousel-navigation,
+  .calendar-scroll {
+    display: none;
+  }
+
+  .traditional-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .weekday-heading {
+    padding: 8px 12px;
+    color: #77849a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .calendar-empty {
+    min-height: 190px;
+  }
+
+  .traditional-calendar .calendar-day {
+    min-height: 190px;
+    padding: 10px;
+  }
+
+  .traditional-calendar .day-records {
+    max-height: 130px;
   }
 }

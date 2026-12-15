@@ -49,11 +49,21 @@ function getEditorForm(type, date, item) {
   };
 }
 
+function getSlidesPerView(width) {
+  if (width >= 1200) return 1;
+  if (width >= 1024) return 4;
+  if (width >= 768) return 3;
+  return 2;
+}
+
 export default function Bookkeeping() {
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [slidesPerView, setSlidesPerView] = useState(() =>
+    getSlidesPerView(window.innerWidth),
+  );
   const [activeDay, setActiveDay] = useState(() => new Date().getDate());
   const activeDayRef = useRef(activeDay);
   const carouselRef = useRef(null);
@@ -96,6 +106,29 @@ export default function Bookkeeping() {
     ).getDate();
     return Array.from({ length: count }, (_, index) => index + 1);
   }, [month]);
+  const calendarGridDays = useMemo(() => {
+    const firstWeekday = new Date(
+      month.getFullYear(),
+      month.getMonth(),
+      1,
+    ).getDay();
+    const days = [
+      ...Array(firstWeekday).fill(null),
+      ...calendarDays,
+    ];
+
+    while (days.length % 7 !== 0) days.push(null);
+    return days;
+  }, [calendarDays, month]);
+  const maxCarouselStartDay = Math.max(
+    1,
+    calendarDays.length - slidesPerView + 1,
+  );
+  const carouselStartDay = Math.min(activeDay, maxCarouselStartDay);
+  const carouselEndDay = Math.min(
+    calendarDays.length,
+    carouselStartDay + slidesPerView - 1,
+  );
 
   useEffect(() => {
     let active = true;
@@ -195,18 +228,51 @@ export default function Bookkeeping() {
   }, [monthStart, monthEnd, reloadKey]);
 
   useEffect(() => {
+    function updateSlidesPerView() {
+      const nextSlidesPerView = getSlidesPerView(window.innerWidth);
+      const maxStartDay = Math.max(
+        1,
+        calendarDays.length - nextSlidesPerView + 1,
+      );
+      const nextActiveDay = Math.min(activeDayRef.current, maxStartDay);
+
+      activeDayRef.current = nextActiveDay;
+      setSlidesPerView(nextSlidesPerView);
+      setActiveDay((currentDay) =>
+        currentDay === nextActiveDay ? currentDay : nextActiveDay,
+      );
+    }
+
+    window.addEventListener("resize", updateSlidesPerView);
+    return () => window.removeEventListener("resize", updateSlidesPerView);
+  }, [calendarDays.length]);
+
+  useEffect(() => {
     const carousel = carouselRef.current;
-    if (loading || !carousel) return;
+    if (loading || !carousel || !carousel.clientWidth) return;
 
     const targetDay = Math.max(
       1,
-      Math.min(activeDayRef.current, calendarDays.length),
+      Math.min(activeDayRef.current, maxCarouselStartDay),
     );
+    const targetSlide = carousel.querySelector(
+      `[data-day="${targetDay}"]`,
+    );
+    if (!targetSlide) return;
+
+    const offset =
+      targetSlide.getBoundingClientRect().left -
+      carousel.getBoundingClientRect().left;
     carousel.scrollTo({
-      left: carousel.clientWidth * (targetDay - 1),
+      left: carousel.scrollLeft + offset,
       behavior: "auto",
     });
-  }, [monthStart, loading, calendarDays.length]);
+  }, [
+    monthStart,
+    loading,
+    maxCarouselStartDay,
+    slidesPerView,
+  ]);
 
   function changeMonth(offset) {
     const nextMonth = new Date(
@@ -218,7 +284,18 @@ export default function Bookkeeping() {
     const isTodayMonth =
       nextMonth.getFullYear() === today.getFullYear() &&
       nextMonth.getMonth() === today.getMonth();
-    const targetDay = isTodayMonth ? today.getDate() : 1;
+    const nextMonthDays = new Date(
+      nextMonth.getFullYear(),
+      nextMonth.getMonth() + 1,
+      0,
+    ).getDate();
+    const nextMonthMaxStart = Math.max(
+      1,
+      nextMonthDays - slidesPerView + 1,
+    );
+    const targetDay = isTodayMonth
+      ? Math.min(today.getDate(), nextMonthMaxStart)
+      : 1;
     setMonth(nextMonth);
     activeDayRef.current = targetDay;
     setActiveDay(targetDay);
@@ -239,7 +316,7 @@ export default function Bookkeeping() {
   }
 
   function navigateToDay(day) {
-    const boundedDay = Math.max(1, Math.min(day, calendarDays.length));
+    const boundedDay = Math.max(1, Math.min(day, maxCarouselStartDay));
     activeDayRef.current = boundedDay;
     setActiveDay(boundedDay);
     scrollToDay(boundedDay);
@@ -247,13 +324,19 @@ export default function Bookkeeping() {
 
   function handleCarouselScroll(event) {
     const carousel = event.currentTarget;
-    if (!carousel.clientWidth) return;
+    const track = carousel.querySelector(".calendar-track");
+    const firstSlide = track?.querySelector(".calendar-day");
+    if (!carousel.clientWidth || !track || !firstSlide) return;
+
+    const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0;
+    const slideStep = firstSlide.getBoundingClientRect().width + gap;
+    if (!slideStep) return;
 
     const day = Math.max(
       1,
       Math.min(
-        calendarDays.length,
-        Math.round(carousel.scrollLeft / carousel.clientWidth) + 1,
+        maxCarouselStartDay,
+        Math.round(carousel.scrollLeft / slideStep) + 1,
       ),
     );
     activeDayRef.current = day;
@@ -262,10 +345,23 @@ export default function Bookkeeping() {
 
   function navigateToToday() {
     const today = new Date();
+    const todayMonthDays = new Date(
+      today.getFullYear(),
+      today.getMonth() + 1,
+      0,
+    ).getDate();
+    const todayMaxStartDay = Math.max(
+      1,
+      todayMonthDays - slidesPerView + 1,
+    );
+    const todayStartDay = Math.max(
+      1,
+      Math.min(today.getDate(), todayMaxStartDay),
+    );
     setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-    activeDayRef.current = today.getDate();
-    setActiveDay(today.getDate());
-    window.requestAnimationFrame(() => scrollToDay(today.getDate()));
+    activeDayRef.current = todayStartDay;
+    setActiveDay(todayStartDay);
+    window.requestAnimationFrame(() => scrollToDay(todayStartDay));
   }
 
   function openEditor(type, date = toDateKey(new Date()), item = null) {
@@ -476,6 +572,73 @@ export default function Bookkeeping() {
     );
   }
 
+  function renderCalendarDay(day) {
+    const date = toDateKey(
+      new Date(month.getFullYear(), month.getMonth(), day),
+    );
+    const dayOrders = orders.filter((order) => order.order_date === date);
+    const dayProductions = productions.filter(
+      (production) => production.production_date === date,
+    );
+
+    return (
+      <article
+        className={`calendar-day${date === todayKey ? " is-today" : ""}`}
+        key={date}
+        data-day={day}
+        aria-roledescription="slide"
+        aria-label={`Tanggal ${day} dari ${calendarDays.length}`}
+      >
+        <div className="day-heading">
+          <span className="day-number">{day}</span>
+          {date === todayKey && <span className="today-label">Hari ini</span>}
+        </div>
+        <section className="day-section">
+          <div className="section-heading">
+            <h3>Order</h3>
+            {canEdit && (
+              <button
+                type="button"
+                className="add-link"
+                onClick={() => openEditor("order", date)}
+              >
+                + Tambah
+              </button>
+            )}
+          </div>
+          <div className="day-records">
+            {dayOrders.length ? (
+              dayOrders.map(renderOrder)
+            ) : (
+              <span className="empty-note">Belum ada order</span>
+            )}
+          </div>
+        </section>
+        <section className="day-section production-section">
+          <div className="section-heading">
+            <h3>Produksi</h3>
+            {canEdit && (
+              <button
+                type="button"
+                className="add-link"
+                onClick={() => openEditor("production", date)}
+              >
+                + Tambah
+              </button>
+            )}
+          </div>
+          <div className="day-records">
+            {dayProductions.length ? (
+              dayProductions.map(renderProduction)
+            ) : (
+              <span className="empty-note">Belum ada produksi</span>
+            )}
+          </div>
+        </section>
+      </article>
+    );
+  }
+
   function renderEditorFields() {
     if (editor.type === "customer") {
       return (
@@ -648,18 +811,20 @@ export default function Bookkeeping() {
           <Button
             variant="light"
             aria-label="Tanggal sebelumnya"
-            disabled={activeDay <= 1}
+            disabled={carouselStartDay <= 1}
             onClick={() => navigateToDay(activeDay - 1)}
           >
             ‹
           </Button>
           <span className="day-position">
-            Tanggal {activeDay} dari {calendarDays.length}
+            Tanggal {carouselStartDay}
+            {carouselEndDay > carouselStartDay && `–${carouselEndDay}`} dari{" "}
+            {calendarDays.length}
           </span>
           <Button
             variant="light"
             aria-label="Tanggal berikutnya"
-            disabled={activeDay >= calendarDays.length}
+            disabled={carouselStartDay >= maxCarouselStartDay}
             onClick={() => navigateToDay(activeDay + 1)}
           >
             ›
@@ -686,75 +851,31 @@ export default function Bookkeeping() {
           onScroll={handleCarouselScroll}
         >
           <div className="calendar-track">
-            {calendarDays.map((day) => {
-              const date = toDateKey(
-                new Date(month.getFullYear(), month.getMonth(), day),
-              );
-              const dayOrders = orders.filter(
-                (order) => order.order_date === date,
-              );
-              const dayProductions = productions.filter(
-                (production) => production.production_date === date,
-              );
-
-              return (
-                <article
-                  className={`calendar-day${date === todayKey ? " is-today" : ""}`}
-                  key={date}
-                  data-day={day}
-                  aria-roledescription="slide"
-                  aria-label={`Tanggal ${day} dari ${calendarDays.length}`}
-                >
-                  <div className="day-heading">
-                    <span className="day-number">{day}</span>
-                    {date === todayKey && <span className="today-label">Hari ini</span>}
-                  </div>
-                  <section className="day-section">
-                    <div className="section-heading">
-                      <h3>Order</h3>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          className="add-link"
-                          onClick={() => openEditor("order", date)}
-                        >
-                          + Tambah
-                        </button>
-                      )}
-                    </div>
-                    <div className="day-records">
-                      {dayOrders.length ? (
-                        dayOrders.map(renderOrder)
-                      ) : (
-                        <span className="empty-note">Belum ada order</span>
-                      )}
-                    </div>
-                  </section>
-                  <section className="day-section production-section">
-                    <div className="section-heading">
-                      <h3>Produksi</h3>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          className="add-link"
-                          onClick={() => openEditor("production", date)}
-                        >
-                          + Tambah
-                        </button>
-                      )}
-                    </div>
-                    <div className="day-records">
-                      {dayProductions.length ? (
-                        dayProductions.map(renderProduction)
-                      ) : (
-                        <span className="empty-note">Belum ada produksi</span>
-                      )}
-                    </div>
-                  </section>
-                </article>
-              );
-            })}
+            {calendarDays.map(renderCalendarDay)}
           </div>
+        </div>
+      )}
+      {!loading && (
+        <div
+          className="traditional-calendar"
+          role="grid"
+          aria-label={`Kalender ${monthTitle}`}
+        >
+          {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((day) => (
+            <div className="weekday-heading" role="columnheader" key={day}>
+              {day}
+            </div>
+          ))}
+          {calendarGridDays.map((day, index) =>
+            day === null ? (
+              <div
+                className="calendar-empty"
+                key={`empty-${monthStart}-${index}`}
+              />
+            ) : (
+              renderCalendarDay(day)
+            ),
+          )}
         </div>
       )}
 
